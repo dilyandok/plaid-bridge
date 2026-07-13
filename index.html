@@ -1,5 +1,28 @@
 <!DOCTYPE html>
 <html>
-<head><title>Plaid Link Callback</title></head>
-<body><h1>Authentication Complete. You can return to FinApp.</h1></body>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinApp Connection Link</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; text-align: center; padding-top: 50px; background-color: #f5f5f7; }
+        .btn { display: inline-block; background-color: #007aff; color: white; padding: 14px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Authentication Complete</h1>
+    <p>Returning to FinApp&hellip;</p>
+    <p>If the app did not open automatically, tap below.</p>
+    <a id="ret" href="#" class="btn">Return to FinApp</a>
+    <script>
+        // Enable Banking 302-redirects here with ?code=...&state=... . Universal links do not
+        // hand off to the app on a redirect, so forward the query string into the app via its
+        // registered custom URL scheme; onOpenURL -> handleEBReturn then completes the exchange.
+        (function () {
+            var target = "finapp://redirect" + window.location.search;
+            document.getElementById("ret").setAttribute("href", target);
+            window.location.replace(target);
+        })();
+    </script>
+</body>
 </html>
