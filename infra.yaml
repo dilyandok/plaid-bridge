@@ -1,0 +1,145 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Own-domain hosting for the Enable Banking redirect bridge and the privacy policy.
+
+  Both pages used to depend on infrastructure we do not control: the bridge lived on
+  GitHub Pages (US-hosted, relaying a bank authorization code), and the privacy policy
+  had nowhere to live at all, which is why the app linked to a URL that did not resolve.
+  This puts them on S3 + CloudFront in our own account, inside the EU.
+
+  The bucket is private; CloudFront reaches it through Origin Access Control, so the
+  objects have no public URL of their own and nothing can be enumerated by guessing.
+
+Parameters:
+  DomainName:
+    Type: String
+    Default: link.moneybox.bg
+    Description: The custom domain the app and Enable Banking will point at.
+  CertificateArn:
+    Type: String
+    Default: ''
+    Description: >
+      ACM certificate ARN for DomainName. MUST be issued in us-east-1 — CloudFront only
+      accepts certificates from that region for custom domains, regardless of where the
+      bucket is. Leave empty to deploy without a custom domain (the distribution's
+      *.cloudfront.net name still works, which is enough to test the flow).
+
+Conditions:
+  HasCustomDomain: !Not [!Equals [!Ref CertificateArn, '']]
+
+Resources:
+  BridgeBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub moneybox-eb-bridge-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      VersioningConfiguration:
+        Status: Enabled
+
+  # Origin Access Control rather than a public bucket policy: the only way to reach an
+  # object is through the distribution, which is also the only place that sets the
+  # security headers below.
+  BridgeOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub moneybox-eb-bridge-oac-${AWS::AccountId}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  BridgeBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref BridgeBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub ${BridgeBucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${BridgeDistribution}
+
+  # Referrer-Policy is the one that matters here, not boilerplate: the bridge URL carries
+  # the bank's authorization code in its query string, and a default referrer policy
+  # would hand that code to any third-party host the page ever touches.
+  BridgeSecurityHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub moneybox-bridge-headers-${AWS::AccountId}
+        SecurityHeadersConfig:
+          ReferrerPolicy:
+            ReferrerPolicy: no-referrer
+            Override: true
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: true
+            Override: true
+          ContentSecurityPolicy:
+            # The bridge page's only script is inline, and neither page loads anything
+            # from anywhere else — by design, so no third party sees the Referer.
+            ContentSecurityPolicy: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+            Override: true
+
+  BridgeDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: MoneyBox — EB redirect bridge and privacy policy
+        DefaultRootObject: index.html
+        Aliases: !If [HasCustomDomain, [!Ref DomainName], !Ref 'AWS::NoValue']
+        ViewerCertificate: !If
+          - HasCustomDomain
+          - AcmCertificateArn: !Ref CertificateArn
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - CloudFrontDefaultCertificate: true
+        Origins:
+          - Id: bridge-s3
+            DomainName: !GetAtt BridgeBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt BridgeOriginAccessControl.Id
+            S3OriginConfig: { OriginAccessIdentity: '' }
+        DefaultCacheBehavior:
+          TargetOriginId: bridge-s3
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          # CachingOptimized. The query string is deliberately NOT part of the cache key:
+          # it holds a single-use authorization code, and keying on it would put that
+          # code into CloudFront's cache metadata for no benefit.
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: !Ref BridgeSecurityHeaders
+
+Outputs:
+  BucketName:
+    Description: Set as $BRIDGE_BUCKET for bridge/deploy.sh
+    Value: !Ref BridgeBucket
+  DistributionId:
+    Description: Set as $BRIDGE_DISTRIBUTION_ID for bridge/deploy.sh
+    Value: !Ref BridgeDistribution
+  DistributionDomain:
+    Description: Point the DomainName CNAME here; usable directly for testing.
+    Value: !GetAtt BridgeDistribution.DomainName
+  BridgeUrl:
+    Description: Set as EB_REDIRECT_URL on eb-create-session, and register with Enable Banking.
+    Value: !If
+      - HasCustomDomain
+      - !Sub https://${DomainName}/eb/
+      - !Sub https://${BridgeDistribution.DomainName}/eb/

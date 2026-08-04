@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoneyBox — Декларация за поверителност</title>
+<!--
+  PLACEHOLDER. The factual content below is accurate and is taken from
+  PRIVACY_POLICY_OUTLINE.md, which in turn is derived from the code. The legal
+  wording is NOT final and has not been reviewed by a lawyer.
+
+  It is published now because the app links here from the first-run notice and from
+  the mortgage-lead consent checkbox, and a consent checkbox pointing at a 404 is
+  worse than no link at all — it is a claim that the user was informed when they
+  were not.
+
+  No external requests: no fonts, no analytics, no CDN. A privacy policy that phones
+  a third party to render itself is self-refuting.
+-->
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         line-height: 1.6; max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 1.7rem; margin-bottom: .25rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; }
+  .meta { color: #6b6b70; font-size: .9rem; margin-top: 0; }
+  .draft { border: 1px solid #d0a000; background: #fff8e1; color: #6b4e00;
+           padding: .75rem 1rem; border-radius: 8px; font-size: .92rem; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #14141a; color: #e8e8ec; }
+    .meta { color: #9a9aa2; }
+    .draft { background: #3a2f00; border-color: #7a6400; color: #ffe9a8; }
+  }
+  table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+  th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #8884; vertical-align: top; }
+  code { font-size: .88em; }
+</style>
+</head>
+<body>
+<h1>Декларация за поверителност</h1>
+<p class="meta">Версия 2026-08-04</p>
+
+<p class="draft"><strong>Работна версия.</strong> Фактическото съдържание отговаря на
+действителната обработка на данни в приложението. Юридическият текст предстои да бъде
+финализиран.</p>
+
+<h2>1. Кой обработва данните ви</h2>
+<p>MoneyBox (администратор). Данни за контакт по въпроси за защита на личните данни:
+<a href="mailto:privacy@moneybox.bg">privacy@moneybox.bg</a>.</p>
+
+<h2>2. Какви данни събираме</h2>
+<table>
+  <tr><th>Категория</th><th>Какво включва</th><th>Основание</th></tr>
+  <tr><td>Банкови трансакции</td><td>Сума, дата, търговец, посока, валута, както и оригиналният запис на банката за трансакцията (включващ данни за насрещната страна)</td><td>Изпълнение на договор</td></tr>
+  <tr><td>Банкови сметки</td><td>IBAN, име и вид на сметката, валута, банка</td><td>Изпълнение на договор</td></tr>
+  <tr><td>Идентификатор на профила</td><td>Идентификатор, генериран на устройството. Без имейл и парола</td><td>Изпълнение на договор</td></tr>
+  <tr><td>Токен за известия</td><td>APNs токен, ако разрешите нотификации</td><td>Съгласие</td></tr>
+  <tr><td>Карти за лоялност</td><td>Име и номер на картата</td><td>Изпълнение на договор</td></tr>
+  <tr><td>Заявка за ипотека</td><td>Име, телефон, имейл, възраст, семейно положение, доход</td><td>Съгласие</td></tr>
+</table>
+
+<h2>3. Защо пазим оригиналния запис на банката</h2>
+<p>Категоризацията на трансакциите се преизчислява от оригиналния запис, когато правилата
+се подобрят. Без него грешно категоризирана история не може да бъде поправена. Този запис
+не напуска сървъра — приложението никога не го получава — и се изтрива заедно със
+съответната трансакция.</p>
+
+<h2>4. На кого ги предоставяме</h2>
+<p>Enable Banking Oy (Финландия) — достъп до банковите данни по ваше съгласие.
+Amazon Web Services (Стокхолм) — инфраструктура. Apple — доставка на известия.
+Google — обработка на наименования на търговци, след премахване на всякакви
+идентификатори. При заявка за ипотека — Musketari.bg.</p>
+
+<h2>5. Колко дълго ги пазим</h2>
+<p>Трансакции: до 3 години. Заявки за ипотека: до 1 година (необработени) или 2 години.
+Токени за известия: 90 дни след деактивиране. Профили без никакви данни: 2 години.</p>
+
+<h2>6. Вашите права</h2>
+<p>Достъп, преносимост, коригиране, изтриване, ограничаване, възражение и оттегляне на
+съгласие. Най-бързият начин е в приложението: <strong>Настройки → Поверителност</strong>,
+където можете да изтеглите пълно копие на данните си или да изтриете профила си
+безвъзвратно, включително оттегляне на съгласието пред банката ви.</p>
+<p>Имате право на жалба до Комисията за защита на личните данни —
+<a href="https://www.kzld.bg">kzld.bg</a>.</p>
+
+<h2>7. Сигурност</h2>
+<p>Данните се съхраняват криптирани в Европейския съюз. Достъпът до всяка заявка се
+удостоверява с идентификационни данни, съхранявани единствено на вашето устройство.</p>
+
+<p class="meta"><a href="/terms/">Условия за ползване</a></p>
+</body>
+</html>
